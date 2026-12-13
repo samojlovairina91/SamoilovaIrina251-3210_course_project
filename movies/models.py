@@ -1,6 +1,7 @@
 """Модели каталога фильмов и сериалов и личных отзывов (п. 1.1)."""
 from django.conf import settings
 from django.db import models
+from django.core.validators import MaxValueValidator, MinValueValidator
 
 
 class Genre(models.Model):
@@ -44,7 +45,9 @@ class Review(models.Model):
         related_name="reviews",
         verbose_name="Автор",
     )
-    rating = models.PositiveSmallIntegerField("Оценка")
+    rating = models.PositiveSmallIntegerField(
+        "Оценка", validators=[MinValueValidator(1), MaxValueValidator(10)]
+    )
     text = models.TextField("Текст", blank=True)
     created_at = models.DateTimeField("Создан", auto_now_add=True)
 
@@ -52,6 +55,11 @@ class Review(models.Model):
         ordering = ["-created_at", "-id"]
         verbose_name = "Отзыв"
         verbose_name_plural = "Отзывы"
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(rating__range=(1, 10)), name="review_rating_1_to_10"
+            ),
+    ]
 
     def __str__(self):
         return f"{self.owner} → {self.movie.title}: {self.rating}/10"
