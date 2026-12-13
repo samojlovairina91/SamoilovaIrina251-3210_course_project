@@ -2,6 +2,7 @@
 from django.conf import settings
 from django.db import models
 from django.core.validators import MaxValueValidator, MinValueValidator
+from simple_history.models import HistoricalRecords
 
 
 class Genre(models.Model):
@@ -23,6 +24,7 @@ class Movie(models.Model):
     duration_min = models.PositiveIntegerField("Продолжительность, мин")
     is_series = models.BooleanField("Сериал", default=False)
     archived = models.BooleanField("В архиве", default=False)
+    history = HistoricalRecords()
 
     class Meta:
         # п. 3: постоянный порядок; id делает порядок однозначным при одинаковых названиях
