@@ -1,8 +1,21 @@
 """Модели каталога фильмов и сериалов и личных отзывов (п. 1.1)."""
+from datetime import date
+
 from django.conf import settings
-from django.db import models
+from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
+from django.db import models
 from simple_history.models import HistoricalRecords
+
+MIN_RELEASE_YEAR = 1888
+
+
+def validate_release_year(value):
+    current_year = date.today().year
+    if value < MIN_RELEASE_YEAR or value > current_year:
+        raise ValidationError(
+            f"Год выпуска должен быть от {MIN_RELEASE_YEAR} до {current_year}."
+        )
 
 
 class Genre(models.Model):
@@ -20,17 +33,27 @@ class Genre(models.Model):
 class Movie(models.Model):
     title = models.CharField("Название", max_length=255)
     genres = models.ManyToManyField(Genre, related_name="movies", blank=True, verbose_name="Жанры")
-    year = models.PositiveSmallIntegerField("Год выпуска")
-    duration_min = models.PositiveIntegerField("Продолжительность, мин")
+    year = models.PositiveSmallIntegerField("Год выпуска", validators=[validate_release_year])
+    duration_min = models.PositiveIntegerField(
+        "Продолжительность, мин",
+        validators=[MinValueValidator(1, message="Продолжительность должна быть положительной.")],
+    )
     is_series = models.BooleanField("Сериал", default=False)
     archived = models.BooleanField("В архиве", default=False)
     history = HistoricalRecords()
 
     class Meta:
-        # п. 3: постоянный порядок; id делает порядок однозначным при одинаковых названиях
         ordering = ["title", "id"]
         verbose_name = "Фильм / сериал"
         verbose_name_plural = "Фильмы и сериалы"
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(year__gte=MIN_RELEASE_YEAR), name="movie_year_gte_1888"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(duration_min__gt=0), name="movie_duration_positive"
+            ),
+        ]
 
     def __str__(self):
         kind = "сериал" if self.is_series else "фильм"
@@ -61,7 +84,7 @@ class Review(models.Model):
             models.CheckConstraint(
                 condition=models.Q(rating__range=(1, 10)), name="review_rating_1_to_10"
             ),
-    ]
+        ]
 
     def __str__(self):
         return f"{self.owner} → {self.movie.title}: {self.rating}/10"
