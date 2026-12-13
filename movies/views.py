@@ -2,12 +2,18 @@ from rest_framework import mixins, viewsets
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from .models import Movie, Review
 from .serializers import MovieSerializer, ReviewSerializer
+from .filters import apply_catalog_filters
 
 
 class MovieViewSet(viewsets.ReadOnlyModelViewSet):
     """Каталог: читать может любой (п. 1.2)."""
     serializer_class = MovieSerializer
     queryset = Movie.objects.prefetch_related("genres").order_by("title", "id")
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        if self.action == "list":
+            queryset = apply_catalog_filters(queryset, self.request.query_params)
+        return queryset
     permission_classes = [AllowAny]
 
 class ReviewViewSet(
