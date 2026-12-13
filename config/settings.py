@@ -18,6 +18,7 @@ INSTALLED_APPS = [
     "rest_framework",
     "movies.apps.MoviesConfig",
     "simple_history",
+    "import_export",
 ]
 
 MIDDLEWARE = [

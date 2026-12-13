@@ -1,8 +1,11 @@
 from django.contrib import admin
 from django.db.models import Count
+from import_export.admin import ExportMixin
+from import_export.formats import base_formats
 from simple_history.admin import SimpleHistoryAdmin
 
 from .models import Genre, Movie, Review
+from .resources import ActiveCatalogResource
 
 
 class ReviewInline(admin.TabularInline):
@@ -25,7 +28,7 @@ class GenreAdmin(admin.ModelAdmin):
 
 
 @admin.register(Movie)
-class MovieAdmin(SimpleHistoryAdmin):
+class MovieAdmin(ExportMixin, SimpleHistoryAdmin):
     # Сценарий 1: увидеть в таблице главное, не открывая карточку
     list_display = ("title", "year", "kind_label", "duration_min", "reviews_total", "archived")
     # Сценарий 2: найти фильм по части названия
@@ -46,9 +49,19 @@ class MovieAdmin(SimpleHistoryAdmin):
     # п. 7: какие поля показывать в таблице истории
     history_list_display = ["year", "duration_min", "archived"]
 
+    # п. 8: настройки экспорта
+    resource_classes = [ActiveCatalogResource]
+    formats = [base_formats.XLSX]
+    export_formats = [base_formats.XLSX]
+
     def get_queryset(self, request):
         queryset = super().get_queryset(request)
         return queryset.annotate(reviews_total_db=Count("reviews", distinct=True))
+
+    def get_export_queryset(self, request):
+        # п. 8: выгружаются строки, отобранные поиском и фильтрами списка;
+        # жанры подгружаются заранее, чтобы не делать запрос на каждую строку
+        return super().get_export_queryset(request).prefetch_related("genres")
 
     @admin.display(description="Отзывов", ordering="reviews_total_db")
     def reviews_total(self, obj):
