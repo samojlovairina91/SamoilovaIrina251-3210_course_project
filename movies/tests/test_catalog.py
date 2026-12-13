@@ -1,6 +1,7 @@
 from rest_framework.test import APITestCase
 from .helpers import make_movie
 from movies.models import Genre
+from datetime import date
 
 class CatalogAccessTests(APITestCase):
     def test_guest_can_read_list_and_detail(self):
@@ -76,3 +77,12 @@ class SearchTests(APITestCase):
         make_movie("Сталкер")
         response = self.client.get("/api/movies/?search=Соляр")
         self.assertEqual([m["title"] for m in response.data["results"]], ["Солярис"])
+
+class RecentActionTests(APITestCase):
+    def test_recent_returns_only_current_year(self):
+        year = date.today().year
+        make_movie("Новинка", year)
+        make_movie("Старое", year - 3)
+        response = self.client.get("/api/movies/recent/")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual([m["title"] for m in response.data["results"]], ["Новинка"])
