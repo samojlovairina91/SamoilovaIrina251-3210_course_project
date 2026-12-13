@@ -7,7 +7,7 @@ from .serializers import MovieSerializer, ReviewSerializer
 class MovieViewSet(viewsets.ReadOnlyModelViewSet):
     """Каталог: читать может любой (п. 1.2)."""
     serializer_class = MovieSerializer
-    queryset = Movie.objects.prefetch_related("genres")
+    queryset = Movie.objects.prefetch_related("genres").order_by("title", "id")
     permission_classes = [AllowAny]
 
 class ReviewViewSet(

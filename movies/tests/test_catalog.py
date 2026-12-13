@@ -11,3 +11,20 @@ class CatalogAccessTests(APITestCase):
 
     def test_unknown_id_returns_404(self):
         self.assertEqual(self.client.get("/api/movies/9999/").status_code, 404)
+
+class PaginationTests(APITestCase):
+    def test_eleven_objects_split_10_and_1_with_unique_ids(self):
+        for i in range(9):
+            make_movie(f"Фильм {i}")
+        make_movie("Дубль")
+        make_movie("Дубль")  # одинаковые названия — разные id
+        
+        first = self.client.get("/api/movies/").data
+        second = self.client.get("/api/movies/?page=2").data
+        
+        self.assertEqual(first["count"], 11)
+        self.assertEqual(len(first["results"]), 10)
+        self.assertEqual(len(second["results"]), 1)
+        
+        ids = [m["id"] for m in first["results"] + second["results"]]
+        self.assertEqual(len(set(ids)), 11)
