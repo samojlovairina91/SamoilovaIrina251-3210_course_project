@@ -8,6 +8,11 @@ from movies.models import Genre, Movie
 from movies.resources import ActiveCatalogResource
 
 from .helpers import make_movie
+from django.contrib.auth import get_user_model
+from movies.models import Review
+from movies.resources import RatingsReportResource
+
+User = get_user_model()
 
 
 class ActiveCatalogExportTests(TestCase):
@@ -36,3 +41,17 @@ class ActiveCatalogExportTests(TestCase):
         content = ActiveCatalogResource().export().export("xlsx")
         sheet = load_workbook(BytesIO(content)).active
         self.assertEqual(sheet.cell(row=2, column=2).value, "Альфа")
+
+class RatingsReportExportTests(TestCase):
+    def test_only_reviewed_movies_with_average(self):
+        anna = User.objects.create_user("anna", password="x")
+        boris = User.objects.create_user("boris", password="x")
+        top = make_movie("Лучший")
+        make_movie("Без отзывов")
+        Review.objects.create(movie=top, owner=anna, rating=10)
+        Review.objects.create(movie=top, owner=boris, rating=8)
+
+        rows = RatingsReportResource().export().dict
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["Отзывов"], 2)
+        self.assertEqual(rows[0]["Средняя оценка"], 9.0)

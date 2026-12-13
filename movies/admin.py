@@ -6,6 +6,7 @@ from simple_history.admin import SimpleHistoryAdmin
 
 from .models import Genre, Movie, Review
 from .resources import ActiveCatalogResource
+from .resources import ActiveCatalogResource, RatingsReportResource
 
 
 class ReviewInline(admin.TabularInline):
@@ -50,7 +51,7 @@ class MovieAdmin(ExportMixin, SimpleHistoryAdmin):
     history_list_display = ["year", "duration_min", "archived"]
 
     # п. 8: настройки экспорта
-    resource_classes = [ActiveCatalogResource]
+    resource_classes = [ActiveCatalogResource, RatingsReportResource]
     formats = [base_formats.XLSX]
     export_formats = [base_formats.XLSX]
 
