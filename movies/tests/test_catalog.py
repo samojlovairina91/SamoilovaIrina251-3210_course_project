@@ -69,3 +69,10 @@ class FilterTests(APITestCase):
 
     def test_invalid_value_returns_400(self):
         self.assertEqual(self.client.get("/api/movies/?year=abc").status_code, 400)
+
+class SearchTests(APITestCase):
+    def test_search_finds_part_of_title_and_skips_others(self):
+        make_movie("Солярис")
+        make_movie("Сталкер")
+        response = self.client.get("/api/movies/?search=Соляр")
+        self.assertEqual([m["title"] for m in response.data["results"]], ["Солярис"])
