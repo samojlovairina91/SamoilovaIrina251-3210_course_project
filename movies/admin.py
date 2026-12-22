@@ -5,7 +5,6 @@ from import_export.formats import base_formats
 from simple_history.admin import SimpleHistoryAdmin
 
 from .models import Genre, Movie, Review
-from .resources import ActiveCatalogResource
 from .resources import ActiveCatalogResource, RatingsReportResource
 
 
@@ -23,9 +22,13 @@ class GenreAdmin(admin.ModelAdmin):
     list_display = ("name", "movies_total")
     search_fields = ("name",)
 
-    @admin.display(description="Фильмов")
+    def get_queryset(self, request):
+        queryset = super().get_queryset(request)
+        return queryset.annotate(movies_total_db=Count("movies"))
+
+    @admin.display(description="Фильмов", ordering="movies_total_db")
     def movies_total(self, obj):
-        return obj.movies.count()
+        return obj.movies_total_db
 
 
 @admin.register(Movie)
@@ -74,7 +77,11 @@ class MovieAdmin(ExportMixin, SimpleHistoryAdmin):
 
     @admin.action(description="Отправить выбранные записи в архив")
     def send_to_archive(self, request, queryset):
-        updated = queryset.update(archived=True)
+        updated = 0
+        for movie in queryset:
+            movie.archived = True
+            movie.save()
+            updated += 1
         self.message_user(request, f"В архив отправлено записей: {updated}.")
 
 

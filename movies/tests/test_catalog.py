@@ -14,6 +14,13 @@ class CatalogAccessTests(APITestCase):
     def test_unknown_id_returns_404(self):
         self.assertEqual(self.client.get("/api/movies/9999/").status_code, 404)
 
+    def test_guest_cannot_write_catalog(self):
+        payload = {"title": "X", "year": 2000, "duration_min": 90}
+        self.assertEqual(
+            self.client.post("/api/movies/", payload, format="json").status_code,
+            403,
+        )
+
 class PaginationTests(APITestCase):
     def test_eleven_objects_split_10_and_1_with_unique_ids(self):
         for i in range(9):
